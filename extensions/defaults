@@ -1,0 +1,4 @@
+# Extensions enabled on a fresh install (one name per line). Disable per machine with: bash agent-rules.sh ext disable (Windows: agent-rules.ps1 ext disable) <name>
+ponytail
+caveman
+greenpt-true-up
