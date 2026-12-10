@@ -2,12 +2,122 @@
 
 One set of rules for every AI coding agent, harness and app. Clone it on any machine, run one script, and every supported tool loads the same rules. Nothing is copied into a tool's own config, so nothing drifts.
 
-- **Core** (`core.md`, about 2.5 KB): loaded at the start of every session. It covers priorities (security, safety and privacy first, then performance), facts, autonomy, docs, and context economy.
+- **Core** (`core.md`, about 3 KB, about 750 tokens): loaded at the start of every session. It covers priorities (security, safety and privacy first, then performance), facts, autonomy, docs, and context economy.
 - **Guides** (`guides/`): read only when a task needs them (progress tracking, testing, commits and PRs), so they add nothing to the startup context.
 - **Templates** (`templates/`): `PROGRESS.md` and `PROGRESS-ARCHIVE.md`, used when a project starts progress tracking.
 - **Extensions** (`extensions/`): optional third-party skills, pinned to an upstream commit, fetched at install time, and switched on or off per machine.
 
 **How it fits together, with diagrams and Claude Code, Kilo and Copilot userflows:** [docs/how-it-works.md](docs/how-it-works.md). To see your own setup, run `bash agent-rules.sh status` (Windows: `agent-rules.ps1 status`).
+
+## Why agent-rules
+
+Projects grow, and so does what an agent needs to know about them. Putting everything in one instructions file that is read on every request breaks down in three ways:
+- **Cost:** you pay for the same text on every request.
+- **Context:** less room is left for the actual work.
+- **Maintenance:** rules are copied into each tool and drift apart.
+
+agent-rules keeps the always-loaded part small and puts the rest where an agent can find it when a task needs it.
+
+### 1. Knowledge transfer as the project grows
+```mermaid
+flowchart LR
+  s1["Session 1<br/>(Claude Code, laptop)"] -->|finishes task| P[("PROGRESS.md<br/>+ archive")]
+  P -->|"reads current state<br/>(goals, decisions, next step)"| s2["Session 2<br/>(Kilo, desktop)"]
+  s2 -->|finishes task| P
+  P --> s3["Session 3<br/>(Copilot, new agent)"]
+  P -. "one entry, by id,<br/>only when needed" .-> s3
+```
+- **Every session starts from the same facts:** what the project is for, how it is built, which decisions are settled and why, what is open, and the next step. The agent doesn't rediscover these from source files, and settled decisions aren't argued again.
+- **History is kept, but it isn't loaded.** Each finished task leaves a full entry (Trigger, Built, Verified) that any later agent can pull up by id. The archive can grow without limit, but each session still reads one fixed-size `PROGRESS.md`.
+- **Tracked mode moves this knowledge across machines and people:** clone the repo and the next agent has it. Local mode keeps it on one machine.
+
+### 2. Proper context in small context windows
+The rules leave the same token count in every session. The smaller the window, the more of it they take up:
+
+| Context window | agent-rules, full task (4,607) | One file, rules only (5,987) | One file + 100-entry history (36,244) |
+|---|---:|---:|---:|
+| 8k (small local models) | 58% | 75% | does not fit |
+| 32k | 14% | 19% | does not fit |
+| 128k | 4% | 5% | 28% |
+| 200k | 2% | 3% | 18% |
+
+With one file, a grown project cannot run in a 32k window at all. With agent-rules, the same project still leaves 86% of a 32k window for code and conversation. This makes smaller, cheaper models and sessions practical: they get the context they need instead of every rule and every past task.
+
+### 3. Cost savings
+Rules a tool loads stay in the context and are sent again with every request in the session, so every token saved is saved on every request. The figures below are measured: token counts per request, made with Anthropic's tokenizer as described in [docs/how-it-works.md](docs/how-it-works.md#8-token-cost-how-it-was-measured), with the percentages worked out from them.
+
+| Scenario | agent-rules | vs one file, rules only (5,987) | vs one file + 100-entry history (36,244) |
+|---|---:|---:|---:|
+| Question, no file changes | 863 | −86% | −98% |
+| New project: set up tracking | 2,684 | −55% | −93% |
+| Code change in a tracked repo | 4,033 | −33% | −89% |
+| Code change + tests | 4,165 | −30% | −89% |
+| Full task to PR | 4,607 | −23% | −87% |
+| Full task to PR + one skill | 5,842 | −2% | −84% |
+
+```mermaid
+xychart-beta
+  title "Tokens per request: agent-rules (bars) vs one always-loaded file (lines)"
+  x-axis ["Question", "New project", "Code change", "+ tests", "Full task to PR", "+ one skill"]
+  y-axis "Tokens" 0 --> 40000
+  bar [863, 2684, 4033, 4165, 4607, 5842]
+  line [36244, 36244, 36244, 36244, 36244, 36244]
+  line [5987, 5987, 5987, 5987, 5987, 5987]
+```
+Bars: agent-rules. Upper line: everything in one file, plus progress history of 100 entries kept in one file read in full. Lower line: everything in one file, rules only.
+
+The saving grows with the project, because one file grows with history and agent-rules stays flat:
+
+| Finished tasks in history | One file | agent-rules | Saving |
+|---|---:|---:|---:|
+| 10 | 10,864 | 4,607 | −58% |
+| 50 | 22,144 | 4,607 | −79% |
+| 100 | 36,244 | 4,607 | −87% |
+| 200 | 64,444 | 4,607 | −93% |
+
+```mermaid
+xychart-beta
+  title "Tokens per request as history grows (full task to PR)"
+  x-axis "Finished tasks in history" [10, 50, 100, 200]
+  y-axis "Tokens" 0 --> 66000
+  line [10864, 22144, 36244, 64444]
+  line [4607, 4607, 4607, 4607]
+```
+Upper line: one file. Lower line: agent-rules.
+
+The figures below are a theoretical projection. They assume 30 requests per session and 20 sessions a month, on a project with 100 finished tasks:
+
+| | Tokens saved per session | Tokens saved per month | Input cost saved per month, per $1 of price per million input tokens |
+|---|---:|---:|---:|
+| vs one file, rules only | 41,400 | 828,000 | $0.83 |
+| vs one file + 100-entry history | 949,110 | 18,982,200 | $18.98 |
+
+Multiply the last column by your model's input price per million tokens. Prompt caching bills repeated text at a lower rate, so the real dollar saving is smaller when caching applies. The context window saving in the table above does not change with caching.
+
+The owner's own measurement on the reference machine went from about 38k to about 7k tokens per prompt (−82%). That fits the 100-entry row.
+
+**Not included: savings from the default extensions.** The installer enables [caveman](https://github.com/JuliusBrussee/caveman) and [ponytail](https://github.com/DietrichGebert/ponytail) by default, and `core.md` tells tools without a skill system where to find them. The figures above count only what loading them costs: their descriptions in every row, and one skill body in the "+ one skill" row. They leave out what using them saves:
+- **caveman:** terse answers that keep every technical fact. This cuts output tokens on every reply.
+- **ponytail:** the smallest change that fully solves the task, with a reply readable in one pass. This means fewer lines written and fewer tokens spent on output and on later reviews.
+
+These savings depend on the task and the model, so they weren't measured here. Once a skill saves more than its body costs to load (about 1,200 tokens for caveman), the total saving is larger than the figures above show.
+
+### 4. Many agents, one framework, less maintenance
+```mermaid
+flowchart TD
+  subgraph before["Before: one copy per tool"]
+    r1[CLAUDE.md rules] ~~~ r2[Kilo rules] ~~~ r3[Copilot instructions]
+    e1([Rule change]) --> r1 & r2 & r3
+  end
+  subgraph after["agent-rules: one source"]
+    core[core.md + guides] --> t1[Claude Code] & t2[Kilo] & t3[Copilot] & t4[Subagents and new tools]
+    e2([Rule change]) --> core
+  end
+```
+- **A rule change is one edit, and every tool picks it up on its next session.** Nothing is copied, so copies can't drift apart and one tool can't follow stale rules.
+- **Every agent and subagent inherits the same priorities**, such as security first, verified facts only and asking before destructive actions, whichever tool runs it.
+- **Each subagent starts fresh and loads the rules again.** With agent-rules that costs about 860 tokens each. With one file it costs about 6k (rules only) or about 36k (100-entry history). Five fresh subagents save about 26k or about 177k tokens.
+- **Adding a tool means adding one pointer** (see [docs/how-it-works.md](docs/how-it-works.md#1-one-source-many-pointers)), not writing another copy of the rules.
 
 ## Migrating a machine that already has agent rules
 
@@ -73,4 +183,4 @@ Only the skill folder and the license files are downloaded, from the exact pinne
 
 ## Per-project progress tracking
 
-In a project, agents keep a small `PROGRESS.md` (one-line stubs) and an append-only `PROGRESS-ARCHIVE.md`. They read single archive entries by ID and never load the whole archive. Both files stay out of git. Details are in [guides/progress.md](guides/progress.md).
+In a project, agents keep a `PROGRESS.md` (current state, plus the newest 20 one-line stubs) and an append-only `PROGRESS-ARCHIVE.md`. They read single archive entries by ID and never load the whole archive. In a repository that has no `PROGRESS.md`, agents first ask whether to start tracking and whether the files should be local (gitignored) or tracked (committed). Details are in [guides/progress.md](guides/progress.md).

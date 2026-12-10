@@ -2,6 +2,8 @@
 
 This page shows where your rules live, how each tool finds them, and how to check your own setup. GitHub renders the diagrams.
 
+Why this design matters (knowledge transfer, small context windows, cost, maintenance) is in the [README](../README.md#why-agent-rules). Section 8 explains how the token figures were measured.
+
 ## 1. One source, many pointers
 
 Rules are written only in this repo. Each tool holds a pointer to it, never a copy (the one exception, Copilot on Windows, is noted below).
@@ -33,7 +35,7 @@ flowchart LR
 
 | Piece | Location | Loaded |
 |---|---|---|
-| Core rules | `core.md` | At the start of every session (about 2.5 KB) |
+| Core rules | `core.md` | At the start of every session (about 3 KB, about 750 tokens) |
 | Guides | `guides/progress.md`, `testing.md`, `pr-prose.md` | Only when the core's trigger table applies |
 | Templates | `templates/PROGRESS*.md` | Only when a project starts progress tracking |
 | Extensions | `extensions/upstream.tsv` (pinned third-party), `extensions/local/` (your own) | As skills, when invoked or when the tool picks them |
@@ -47,11 +49,11 @@ sequenceDiagram
   participant H as Tool (Claude Code, Kilo, Copilot)
   participant R as ~/.agent-rules
   participant P as Project
-  H->>R: load core.md (core, about 600 tokens)
+  H->>R: load core.md (core, about 750 tokens)
   H->>H: list skill names and descriptions (not their bodies)
   U->>H: task
   alt git repo and task changes files
-    H->>P: read PROGRESS.md (small stub list)
+    H->>P: read PROGRESS.md (current state + stubs)
     opt stub points at history
       H->>P: awk prints one PROGRESS-ARCHIVE.md entry
     end
@@ -65,7 +67,7 @@ sequenceDiagram
   H->>P: work, then append an archive entry (cat >>) and update the stub
 ```
 
-The archive is never read whole and never opened with an editor tool, so its size doesn't matter.
+The archive is never read whole and never opened with an editor tool, so its size doesn't matter. Section 7 shows progress tracking in detail.
 
 ## 3. Userflows by tool
 
@@ -163,7 +165,91 @@ flowchart TD
 ```
 The full procedure is in [MIGRATE.md](../MIGRATE.md).
 
-## 7. Check your setup
+## 7. Progress tracking
+
+### Starting in a project
+```mermaid
+flowchart TD
+  s([Session in a git repo, task changes files]) --> e{PROGRESS.md in project root?}
+  e -->|yes| m{"git check-ignore PROGRESS.md"}
+  m -->|ignored| loc[Local mode]
+  m -->|not ignored| trk[Tracked mode]
+  loc & trk --> read[Read PROGRESS.md in full, then work]
+  e -->|no| q1{"Ask: start progress tracking? (recommended)"}
+  q1 -->|no| skip["Skip for this session<br/>nothing stored; asked again next session"]
+  q1 -->|yes| q2{"Ask: local or tracked?"}
+  q2 -->|"local: this machine only"| gi[Add both files to .gitignore] --> mk[Create both from templates/]
+  q2 -->|"tracked: any machine, readable by anyone with repo access"| mk
+  mk --> read
+```
+- **Local:** the files never leave the machine.
+- **Tracked:** the files are committed with the related work, and committing and pushing still need approval. The agent warns you if the repository is public.
+- The mode is never switched unless you ask.
+
+### What PROGRESS.md holds
+```mermaid
+flowchart LR
+  subgraph P["PROGRESS.md (read in full every session)"]
+    direction TB
+    g[Goals] --> a[Architecture] --> w[Workflow] --> gr[Guardrails] --> c[Commands] --> gt[Gotchas]
+    gt --> td["Open To Do<br/>Next step, Decisions kept, tasks"] --> oi[Open Issues table] --> wd["Work done<br/>newest 20 stubs"]
+  end
+  subgraph A["PROGRESS-ARCHIVE.md (append-only, never read whole)"]
+    e1["A1 — Trigger / Built / Verified / Open"]
+    e2["A2 ..."]
+    en["A120 ..."]
+  end
+  wd -. "stub links to its entry" .-> en
+```
+
+### Finishing a task
+```mermaid
+flowchart TD
+  done([Code written, checks pass]) --> id["Next id:<br/>grep the archive headings"]
+  id --> app["Append entry with cat >><br/>Trigger, Built, Verified, Open"]
+  app --> rm[Remove the item from Open To Do or Open Issues]
+  rm --> stub[Add a stub at the top of Work done]
+  stub --> cap{More than 20 stubs?}
+  cap -->|yes| trim[Delete the oldest stubs; the archive keeps them]
+  cap -->|no| upd
+  trim --> upd["Update 'Last updated' and Next step"]
+  fail([A check fails]) --> issue[Add it to Open Issues; the task stays open]
+```
+Archive entries are immutable. To correct one, append a new entry that references it.
+
+## 8. Token cost: how it was measured
+
+```mermaid
+flowchart LR
+  subgraph mono["One always-loaded file"]
+    direction TB
+    m1[Core + all guides + templates + all skill bodies]
+    m2[Progress history in one file, read in full]
+  end
+  subgraph fw["agent-rules"]
+    direction TB
+    f1["core.md + skill descriptions (always)"]
+    f2["One guide (when its trigger applies)"]
+    f3["PROGRESS.md (capped at 20 stubs)"]
+    f4[One archive entry, when needed]
+    f5[One skill body, when invoked]
+  end
+  mono -->|every request| ctx[(Context sent with each request)]
+  fw -->|only what the task needs| ctx
+```
+
+- **Tokenizers:** Anthropic's `@anthropic-ai/tokenizer`, used for the README figures, and OpenAI's `o200k_base` (via `js-tiktoken`) as a cross-check. o200k counts were 5–8% lower. The Anthropic package is the tokenizer of older Claude models, so treat the figures as close estimates, not exact counts for a current model.
+- **Inputs:** the files in this repo, the pinned upstream `SKILL.md` of each default extension, and a sample project:
+  - a filled-in `PROGRESS.md` with 5 components, 3 decisions, 6 tasks, 3 open issues and 20 stubs (about 2,060 tokens);
+  - archive entries of about 280 tokens each.
+- **Scenarios:**
+  - agent-rules counts only what that task loads: the core and skill descriptions always, plus the guide, `PROGRESS.md`, archive entry and skill body as each one applies.
+  - The single file counts everything, every time.
+- **Not counted:** the tool's own system prompt, your messages, and code the agent reads. These are the same either way.
+- **Per request, not per session:** loaded text stays in the context, so it is sent again with every request. Prompt caching lowers the price of repeated text, but not the context window space it takes.
+- The script ran in a throwaway folder and is not part of this repo.
+
+## 9. Check your setup
 
 ```bash
 bash ~/.agent-rules/agent-rules.sh status

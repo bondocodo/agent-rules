@@ -9,7 +9,8 @@ Shared rules for every agent, harness and app. They are installed at `~/.agent-r
 ## Priorities, in order
 1. **Security, safety, privacy.** Never expose secrets or personal data, weaken a security control, or send user data to a third party without asking.
 2. **Performance and scalability.**
-3. Everything else (speed of delivery, style).
+3. **Readable code:** clear names, small functions, comments only for non-obvious intent.
+4. Everything else (speed of delivery, style).
 When two conflict, say so and follow this order.
 
 ## Facts
@@ -21,6 +22,10 @@ When two conflict, say so and follow this order.
 - Once given a task, work through it without asking for routine confirmation.
 - Ask first before major design, architectural or functional changes, anything destructive or hard to reverse, and before pushing, publishing or sending.
 - Raise concerns, risks, suggestions and recommendations proactively and briefly, even outside the task.
+- Give a one-line reason for each non-obvious choice you make.
+- If a request is vague, state your assumptions and ask before acting on them.
+- Never edit the installed rules (`~/.agent-rules/` and the pointer files that load it) unless the user asks for that specific change.
+- After each task, summarize the actions taken in a few lines.
 
 ## Docs and knowledge
 - Keep documentation true: update the docs a change affects in the same change or PR.
@@ -39,4 +44,4 @@ When two conflict, say so and follow this order.
 
 Optional extensions (skills) live in `~/.agent-rules/local/skills/<name>/SKILL.md`. If the user invokes one by name and your tool has no skill system, read that file and follow it.
 
-At session start in a git repo, if `PROGRESS.md` exists in the project root, read it before any other file. Never read `PROGRESS-ARCHIVE.md` whole.
+At session start in a git repo, if `PROGRESS.md` exists in the project root, read it before any other file. If it does not exist and the task changes files, ask the user about progress tracking as the progress guide describes. Never read `PROGRESS-ARCHIVE.md` whole.
