@@ -131,6 +131,22 @@ Prices change, so recheck them before relying on these figures. Savings scale wi
 
 Prompt caching bills repeated text at a lower rate, so the real dollar saving is smaller when caching applies. The context window saving in the table above does not change with caching.
 
+**GitHub Copilot (AI credits).** Copilot bills model use in AI credits. One credit is $0.01, and each model is charged per token at its listed rate, so the credit figures follow directly from the dollar figures above. These figures assume each seat includes 2,000 credits a month in the organization's shared pool. Usage beyond the pool is billed at $0.01 per credit. The table shows credits spent each month on the rules alone, at the same usage (375 requests a month):
+
+| Model | One file + 100-entry history | agent-rules | Credits saved / month | Share of a seat's 2,000 credits (one file → agent-rules) | Overage per seat / month (one file → agent-rules) | USD saved / month at $0.01 per credit |
+|---|---:|---:|---:|---:|---:|---:|
+| Claude Opus 5.5 | 5,437 | 691 | 4,746 | 272% → 35% | $34.37 → $0 | $47.46 |
+| Claude Sonnet 5.5 | 2,718 | 346 | 2,373 | 136% → 17% | $7.18 → $0 | $23.73 |
+| Claude Haiku 5.5 | 136 | 17 | 119 | 7% → 0.9% | $0 → $0 | $1.19 |
+| GPT-6 Luna | 136 | 17 | 119 | 7% → 0.9% | $0 → $0 | $1.19 |
+
+- **With one file, the rules alone overrun a seat** on both Opus 5.5 (2.7 times the seat's credits) and Sonnet 5.5 (1.4 times), before any actual coding.
+- **With agent-rules, the rules stay inside the seat's credits on every model.** They leave about 1,300 credits for real work on Opus 5.5 and about 1,650 on Sonnet 5.5.
+- **Haiku 5.5 and GPT-6 Luna stay inside the pool either way**, so the saving there is headroom for real work, not cash.
+- **Paying per credit with no seat pool:** every credit saved is $0.01, so the last column is the cash saving.
+
+These figures count uncached input tokens. They come from third-party guides that agree with each other; GitHub's own pricing page couldn't be reached when this was written. Check [GitHub's models and pricing page](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing) before relying on them.
+
 The owner's own measurement on the reference machine went from about 38k to about 7k tokens per prompt (−82%). That fits the 100-entry row.
 
 **Not included: savings from the default extensions.** The installer enables [caveman](https://github.com/JuliusBrussee/caveman) and [ponytail](https://github.com/DietrichGebert/ponytail) by default, and `core.md` tells tools without a skill system where to find them. The figures above count only what loading them costs: their descriptions in every row, and one skill body in the "+ one skill" row. They leave out what using them saves:
