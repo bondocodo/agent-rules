@@ -13,7 +13,14 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 
-$Repo     = $PSScriptRoot
+# The script may be launched through the ~/.agent-rules junction; $PSScriptRoot keeps that path, but link
+# comparisons and junction targets need the real directory. Resolve reparse points before anything uses $Repo.
+$Repo = $PSScriptRoot
+$ri = Get-Item -LiteralPath $Repo -Force
+for ($depth = 0; ($ri.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -and $depth -lt 8; $depth++) {
+  $ri = Get-Item -LiteralPath @($ri.Target)[0] -Force
+}
+$Repo = $ri.FullName
 $HomeLink = Join-Path $HOME '.agent-rules'
 $Local    = Join-Path $Repo 'local'
 $Manifest = Join-Path $Repo 'extensions\upstream.tsv'
@@ -121,8 +128,11 @@ function Status {
   Say ''; Say 'extensions:'
   foreach ($n in Ext-Names) {
     $line = if (Is-Junction (Join-Path $Local "skills\$n")) { "  on  $n" } else { "  off $n" }
+    $seen = @{}
     foreach ($h in $Harnesses) {
       if (-not (Test-Path $h.Config)) { continue }
+      if ($seen.ContainsKey($h.Name)) { continue }   # kilo has two config candidates; report each tool once
+      $seen[$h.Name] = $true
       if (Skip-Harness $h) { $line += " $($h.Name):via-claude"; continue }
       $t = Join-Path $h.Skills $n
       $line += if (Is-Junction $t) { " $($h.Name):linked" } elseif (Test-Path $t) { " $($h.Name):OTHER-COPY" } else { " $($h.Name):-" }
