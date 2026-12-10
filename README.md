@@ -116,14 +116,20 @@ xychart-beta
 ```
 Upper line: one file. Lower line: agent-rules.
 
-The figures below are a theoretical projection. They assume 30 requests per session and 20 sessions a month, on a project with 100 finished tasks:
+The figures below are a projection from the owner's measured usage: 26 sessions and 375 requests a month (about 14 requests per session), on a project with 100 finished tasks:
 
-| | Tokens saved per session | Tokens saved per month | Input cost saved per month, per $1 of price per million input tokens |
-|---|---:|---:|---:|
-| vs one file, rules only | 41,400 | 828,000 | $0.83 |
-| vs one file + 100-entry history | 949,110 | 18,982,200 | $18.98 |
+| | Reduction | Tokens saved per session | Tokens saved per month | Opus 5.5 ($4) | Sonnet 5.5 ($2) | Haiku 5.5 ($0.10) | GPT-6 Luna ($0.10) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| vs one file, rules only | 23% | 19,320 | 517,500 | $2.07/mo ($25/yr) | $1.03/mo ($12/yr) | $0.05/mo ($0.62/yr) | $0.05/mo ($0.62/yr) |
+| vs one file + 100-entry history | 87% | 442,918 | 11,863,875 | $47.46/mo ($569/yr) | $23.73/mo ($285/yr) | $1.19/mo ($14/yr) | $1.19/mo ($14/yr) |
 
-Multiply the last column by your model's input price per million tokens. Prompt caching bills repeated text at a lower rate, so the real dollar saving is smaller when caching applies. The context window saving in the table above does not change with caching.
+The dollar columns show input cost saved per month at each model's standard input price per million tokens, as of December 2026:
+- **Claude:** Anthropic's first-party API rates. Haiku 5.5's rate applies to prompts up to 100K tokens.
+- **GPT-6 Luna:** OpenAI's standard rate, as reported by third-party price trackers.
+
+Prices change, so recheck them before relying on these figures. Savings scale with requests per month: to estimate your own, multiply 31,637 tokens saved per request (100-entry history) or 1,380 (rules only) by your monthly requests and your model's price per million input tokens.
+
+Prompt caching bills repeated text at a lower rate, so the real dollar saving is smaller when caching applies. The context window saving in the table above does not change with caching.
 
 The owner's own measurement on the reference machine went from about 38k to about 7k tokens per prompt (−82%). That fits the 100-entry row.
 
