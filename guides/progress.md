@@ -6,6 +6,7 @@ Applies in a git repository when a task changes files. Skip it for questions and
 - `PROGRESS.md`: small, read first. Sections: Architecture (at most 10 lines), Status (stubs), Known issues, Next step.
 - `PROGRESS-ARCHIVE.md`: append-only full logs, oldest first. Never read it whole, and never open it with an editor tool that requires reading the file first.
 - Both are gitignored and never committed. When creating them, first add both to the project's `.gitignore`. Templates: `~/.agent-rules/templates/`.
+- Docs-only pushes (progress files, documentation) need no CI run: when the project's CI fires on every push to the default branch, include `[skip ci]` in the commit message.
 
 ## Session start and after context compaction
 - Read `PROGRESS.md` before any other file and treat it as the source of truth. Do not reconstruct progress from source files.
