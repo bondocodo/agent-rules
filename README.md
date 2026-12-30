@@ -149,7 +149,7 @@ These figures count uncached input tokens. They come from third-party guides tha
 
 The owner's own measurement on the reference machine went from about 38k to about 7k tokens per prompt (−82%). That fits the 100-entry row.
 
-**Not included: savings from the default extensions.** The installer enables [caveman](https://github.com/JuliusBrussee/caveman) and [ponytail](https://github.com/DietrichGebert/ponytail) by default, and `core.md` tells tools without a skill system where to find them. The figures above count only what loading them costs: their descriptions in every row, and one skill body in the "+ one skill" row. They leave out what using them saves:
+**Not included: savings from the default extensions.** The installer enables [caveman](https://github.com/JuliusBrussee/caveman), [ponytail](https://github.com/DietrichGebert/ponytail) and [hallmark](https://github.com/Nutlope/hallmark) by default, and `core.md` tells tools without a skill system where to find them. Hallmark's body is only loaded when a design build is invoked, so it costs nothing on prompts that don't build pages. The figures above count only what loading them costs: their descriptions in every row, and one skill body in the "+ one skill" row. They leave out what using them saves:
 - **caveman:** terse answers that keep every technical fact. This cuts output tokens on every reply.
 - **ponytail:** the smallest change that fully solves the task, with a reply readable in one pass. This means fewer lines written and fewer tokens spent on output and on later reviews.
 
@@ -214,6 +214,7 @@ In tools with a skill system, invoke them like any skill (for example `/ponytail
 | [ponytail](https://github.com/DietrichGebert/ponytail) | Smallest change that fully solves the task | MIT |
 | [caveman](https://github.com/JuliusBrussee/caveman) | Terse answers that keep every technical fact | Apache-2.0 |
 | greenpt-true-up (`extensions/local/`) | Your own skill: syncs GreenPT model pricing into tool configs | Yours |
+| [hallmark](https://github.com/Nutlope/hallmark) | Anti-AI-slop design skill: themed pages built and linted against AI-slop tells | MIT |
 
 Only the skill folder and the license files are downloaded, from the exact pinned commit; nothing is executed. The upstream hooks, proxy and installers are not used. See [THIRD_PARTY.md](THIRD_PARTY.md) for license and trademark notes.
 
