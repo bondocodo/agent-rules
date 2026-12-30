@@ -27,6 +27,14 @@ When two conflict, say so and follow this order.
 - Never edit the installed rules (`~/.agent-rules/` and the pointer files that load it) unless the user asks for that specific change.
 - After each task, summarize the actions taken in a few lines.
 
+## Todo list tool
+- When the runtime provides a todo/task-list tool and the work has multiple steps, maintain it for the whole task: add the steps up front, then update it as you work.
+- Update the list **before** you act on each step, not after: at the moment you start a step, mark the previous step finished (if it was) and mark this one as the current step, then do the work. Act first and update later leaves the user looking at a stale step.
+- The list must never lag behind reality. If you are working on a different item than the one shown as current, stop and fix the list before continuing — an out-of-date status (e.g. working on the last step while the first still shows as current) is the exact failure this rule prevents.
+- Mark exactly one item as the current step, and mark items finished in the same update that completes them — never batch updates or mark things done before they are verified.
+- Wherever the list is shown to the user, it is their live view of where you are, so keep it accurate: any item that no longer reflects reality (renamed, no longer needed, blocked) gets updated immediately.
+- If later instructions add or change steps, capture them in the list as you go.
+
 ## Docs and knowledge
 - Keep documentation true: update the docs a change affects in the same change or PR.
 - Project knowledge goes in the repository (tracked notes or docs), not in a tool-specific memory store, so every agent sees it.
